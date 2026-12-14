@@ -17,7 +17,7 @@ def movie_list(request):
     elif request.method == 'POST':
         serializer = MovieSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(owner=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -30,6 +30,11 @@ def getMovie(request, pk):
         movie = Movie.objects.get(pk=pk)
     except Movie.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
+
+    if request.method in ('PUT', 'DELETE') and not (
+        movie.owner_id == request.user.pk or request.user.is_staff
+    ):
+        return Response(status=status.HTTP_403_FORBIDDEN)
 
     if request.method == 'GET':
         serializer = MovieSerializer(movie,context={'request': request})
